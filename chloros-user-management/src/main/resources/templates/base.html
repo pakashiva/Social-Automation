@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
+<title th:text="${title}">Chloros Dashboard</title>
+<link href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; overflow-x: hidden; margin: 0; }
+#sidebar { position: fixed; top: 0; left: 0; height: 100vh; width: 250px; background: #fff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); padding: 20px; z-index: 1000; }
+#sidebar img { width: 160px; display: block; margin: 0 auto 30px auto; }
+#sidebar .nav-link { color: #333; font-weight: 500; margin: 8px 0; padding: 10px 15px; border-radius: 8px; }
+#sidebar .nav-link:hover { background-color: #28a745; color: #fff; }
+#topbar { position: fixed; top: 0; left: 250px; width: calc(100% - 250px); height: 65px; background: linear-gradient(90deg, #28a745, #218838); color: white; display: flex; justify-content: flex-end; align-items: center; padding: 0 25px; z-index: 1100; font-weight: 600; }
+#topbar img { width: 38px; height: 38px; margin-right: 12px; border-radius: 50%; border: 2px solid white; }
+#content { margin-left: 250px; padding: 90px 25px 25px; }
+.card { border: none; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+.kpi-card h4 { font-weight: bold; color: #28a745; }
+.flash-message { position: fixed; top: 75px; right: 25px; z-index: 1200; min-width: 250px; }
+.gap-2 { gap: 10px; }
+</style>
+</head>
+<body>
+<div th:fragment="chrome">
+<div id="sidebar">
+    <img th:src="@{/chloros_logo.png}" alt="Logo">
+    <nav class="nav flex-column">
+        <a class="nav-link" th:href="@{/dashboard}">📊 Dashboard</a>
+        <th:block th:if="${currentUser != null and currentUser.role == 'Admin'}">
+            <a class="nav-link" th:href="@{/customers}">🧾 Customers</a>
+            <a class="nav-link" th:href="@{/employees}">👥 Employees</a>
+            <a class="nav-link" th:href="@{/training}">🎓 Training</a>
+            <a class="nav-link" th:href="@{/dispatch}">🚚 Dispatch</a>
+            <a class="nav-link" th:href="@{/logs}">📂 Logs</a>
+            <a class="nav-link" th:href="@{/invoices}">💰 Invoices</a>
+            <a class="nav-link" th:href="@{/requirements}">📄 Requirements</a>
+            <a class="nav-link" th:href="@{/users}">👤 User Management</a>
+        </th:block>
+        <th:block th:if="${currentUser != null and currentUser.role == 'Employee'}">
+            <a class="nav-link" th:href="@{/training}">🎓 Training</a>
+            <a class="nav-link" th:href="@{/dispatch}">🚚 Dispatch</a>
+            <a class="nav-link" th:href="@{/logs}">📂 Logs</a>
+            <a class="nav-link" th:href="@{/invoices}">💰 Invoices</a>
+            <a class="nav-link" th:href="@{/requirements}">📄 Requirements</a>
+        </th:block>
+        <th:block th:if="${currentUser != null and currentUser.role == 'Client'}">
+            <a class="nav-link" th:href="@{/invoices}">🧾 My Invoices</a>
+            <a class="nav-link" th:href="@{/requirements}">📄 Requirement Form</a>
+        </th:block>
+        <a class="nav-link" th:href="@{/logout}">🚪 Logout</a>
+    </nav>
+</div>
+<div id="topbar">
+    <img th:src="@{/a user symbol.png}" alt="user">
+    <span class="ml-2" th:text="${currentUser != null ? currentUser.username : ''}"></span>
+    <span class="ml-3 badge badge-info" th:text="${currentUser != null ? currentUser.role : ''}"></span>
+</div>
+<div class="flash-message">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${info}" class="alert alert-info" th:text="${info}"></div>
+    <div th:if="${warning}" class="alert alert-warning" th:text="${warning}"></div>
+</div>
+</div>
+<div th:fragment="scripts">
+<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+<script>
+function csrfHeaders(extra) {
+    const headers = extra || {};
+    const token = document.querySelector('meta[name="_csrf"]');
+    const header = document.querySelector('meta[name="_csrf_header"]');
+    if (token && header) headers[header.content] = token.content;
+    return headers;
+}
+function csrfBody(params) {
+    const token = document.querySelector('meta[name="_csrf"]');
+    if (token) params.set('_csrf', token.content);
+    return params;
+}
+</script>
+</div>
+</body>
+</html>

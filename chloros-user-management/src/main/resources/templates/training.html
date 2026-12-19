@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{base :: head('Training')}"></head>
+<body>
+<div th:replace="~{base :: chrome}"></div>
+<div id="content">
+    <h2 class="mb-4">Training Sessions</h2>
+    <div class="card" th:if="${!trainings.isEmpty()}">
+        <div class="card-body table-responsive">
+            <table class="table table-striped table-hover">
+                <thead><tr><th>#</th><th>Title</th><th>Description</th><th>Trainer</th><th>Date</th><th>Duration</th></tr></thead>
+                <tbody>
+                    <tr th:each="t, stat : ${trainings}">
+                        <td th:text="${stat.count}"></td>
+                        <td th:text="${t.title}"></td>
+                        <td th:text="${t.description}"></td>
+                        <td th:text="${t.trainer} ?: 'N/A'"></td>
+                        <td th:text="${t.date} ?: 'N/A'"></td>
+                        <td th:text="${t.duration}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-center" th:if="${trainings.isEmpty()}">No training sessions found.</p>
+</div>
+<div th:replace="~{base :: scripts}"></div>
+</body>
+</html>

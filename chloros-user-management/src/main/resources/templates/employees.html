@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{base :: head('Employees')}"></head>
+<body>
+<div th:replace="~{base :: chrome}"></div>
+<div id="content">
+    <h2 class="mb-4">Employees</h2>
+    <div class="card" th:if="${!employees.isEmpty()}">
+        <div class="card-body table-responsive">
+            <table class="table table-striped table-hover">
+                <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Joined At</th></tr></thead>
+                <tbody>
+                    <tr th:each="emp, stat : ${employees}">
+                        <td th:text="${stat.count}"></td>
+                        <td th:text="${emp.username}"></td>
+                        <td th:text="${emp.email}"></td>
+                        <td th:text="${emp.role}"></td>
+                        <td th:text="${emp.createdAt}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-center" th:if="${employees.isEmpty()}">No employees found.</p>
+</div>
+<div th:replace="~{base :: scripts}"></div>
+</body>
+</html>

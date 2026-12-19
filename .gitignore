@@ -3,3 +3,7 @@ env/
 __pycache__/
 *.py[cod]
 /static/scheduled_posts/
+chloros-user-management/target/
+chloros-user-management/data/
+*.zip
+.venv/

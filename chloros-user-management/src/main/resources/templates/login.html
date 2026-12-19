@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<link href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet">
+<style>
+    body { display:flex; flex-direction:column; height:100vh; margin:0; background:url('/background.jpg') no-repeat left center fixed; background-size:cover; background-position:center 4%; }
+    .header { display:flex; justify-content:space-between; align-items:center; width:100%; padding:20px; background-color:rgba(46,139,87,0.85); }
+    .logo { width:100px; }
+    .welcome-message { text-align:center; font-size:24px; font-weight:bold; color:white; flex-grow:1; margin-left:20px; }
+    .main-content { display:flex; flex:1; justify-content:flex-end; align-items:center; width:100%; padding:0 10%; }
+    .card { width:100%; max-width:700px; border-radius:10px; background-color:rgba(255,255,255,0.9); padding:30px; }
+    .btn-primary { background-color:#28a745; border:none; }
+    h2.card-title { color:#28a745; }
+</style>
+</head>
+<body>
+<div class="header">
+    <div class="welcome-message">Welcome to Chloros User Management</div>
+    <img th:src="@{/chloros_logo.png}" alt="Company Logo" class="logo">
+</div>
+<div class="main-content">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Login</h2>
+            <div th:replace="~{fragments :: auth-flash}"></div>
+            <form method="POST" th:action="@{/login}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="form-group mb-4">
+                    <label>Email</label>
+                    <input class="form-control" type="email" name="email" required>
+                </div>
+                <div class="form-group mb-2">
+                    <label>Password</label>
+                    <input class="form-control" type="password" name="password" required>
+                </div>
+                <div class="form-group mb-4">
+                    <a th:href="@{/forgot-password}">Forgot your password?</a>
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">Login</button>
+            </form>
+            <p class="mt-3">Don't have an account? <a th:href="@{/register}">Register here</a></p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
