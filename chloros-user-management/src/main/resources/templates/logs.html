@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{base :: head('Logs')}"></head>
+<body>
+<div th:replace="~{base :: chrome}"></div>
+<div id="content">
+<div class="container-fluid mt-4">
+<th:block th:if="${selectedFolder == null}">
+    <h3 class="mb-4">📂 Folders</h3>
+    <form method="POST" th:action="@{/create_folder}" class="d-flex mb-4">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input class="form-control w-25 mr-2" name="folder_name" placeholder="Folder Name" required>
+        <button class="btn btn-success">Create Folder</button>
+    </form>
+    <div class="card shadow-sm mb-3" th:each="folder : ${folders}">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <a th:href="@{/logs(folder_id=${folder.id})}" style="font-size:20px;font-weight:bold;" th:text="'📁 ' + ${folder.name}"></a>
+            <form method="POST" th:action="@{'/delete_folder/' + ${folder.id}}" onsubmit="return confirm('Delete this folder and all logs inside it?');">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete Folder</button>
+            </form>
+        </div>
+    </div>
+</th:block>
+<th:block th:if="${selectedFolder != null}">
+    <a th:href="@{/logs}" class="btn btn-outline-secondary btn-sm mb-3">← Back</a>
+    <h2 th:text="'📂 ' + ${selectedFolder.name}"></h2>
+    <div class="card shadow-sm mb-4"><div class="card-body">
+        <form method="POST" th:action="@{/add_log}" class="d-flex flex-wrap" style="gap:8px;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="folder_id" th:value="${selectedFolder.id}">
+            <input class="form-control mr-2 mb-2" name="customer_name" placeholder="Client Name" required>
+            <input class="form-control mr-2 mb-2" name="analysis_name" placeholder="Analysis Name">
+            <input class="form-control mr-2 mb-2" name="elements" placeholder="Elements">
+            <input class="form-control mr-2 mb-2" name="other_info" placeholder="Other Info">
+            <button class="btn btn-success mb-2">Add</button>
+        </form>
+        <hr>
+        <div class="d-flex flex-wrap mb-2">
+            <input type="text" id="nameFilter" class="form-control mr-2" placeholder="Filter by Client Name" style="max-width:250px;">
+            <input type="date" id="dateFilter" class="form-control mr-2" style="max-width:220px;">
+            <button class="btn btn-secondary mr-2" type="button" onclick="clearFilters()">Clear</button>
+        </div>
+        <div class="d-flex flex-wrap">
+            <form method="POST" th:action="@{/upload_logs}" enctype="multipart/form-data" class="d-flex mr-2">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="folder_id" th:value="${selectedFolder.id}">
+                <input type="file" name="file" class="form-control mr-2">
+                <button class="btn btn-info">Import</button>
+            </form>
+            <a th:href="@{'/download_logs/' + ${selectedFolder.id}}" class="btn btn-warning mr-2">Download Excel</a>
+            <form method="POST" th:action="@{'/undo_import/' + ${selectedFolder.id}}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="btn btn-danger">Undo Last Import</button>
+            </form>
+        </div>
+    </div></div>
+    <div class="month-section mb-5" th:each="monthEntry : ${groupedLogs}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="text-success" th:text="'📅 ' + ${monthEntry.key}"></h2>
+            <form method="POST" th:action="@{/send_month_logs}" class="d-flex">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="folder_id" th:value="${selectedFolder.id}">
+                <input type="hidden" name="month" th:value="${monthEntry.key}">
+                <input type="email" name="email" class="form-control form-control-sm mr-2" placeholder="Email">
+                <button class="btn btn-success btn-sm">Send Month Logs</button>
+            </form>
+        </div>
+        <div class="card shadow-sm mb-4 date-card" th:each="dateEntry : ${monthEntry.value}">
+            <div class="card-header bg-success text-white d-flex justify-content-between">
+                <strong th:text="'📆 ' + ${dateEntry.key}"></strong>
+                <div class="d-flex">
+                    <form method="POST" th:action="@{/send_day_logs}" class="d-flex mr-2">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="folder_id" th:value="${selectedFolder.id}">
+                        <input type="hidden" name="date" th:value="${dateEntry.key}">
+                        <input type="email" name="email" class="form-control form-control-sm mr-2" placeholder="Email">
+                        <button class="btn btn-light btn-sm">Send Day Logs</button>
+                    </form>
+                    <form method="POST" th:action="@{/delete_logs_day}" onsubmit="return confirm('Delete all logs for this day?');">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="folder_id" th:value="${selectedFolder.id}">
+                        <input type="hidden" name="day" th:value="${dateEntry.key}">
+                        <button class="btn btn-outline-light btn-sm">Delete Day</button>
+                    </form>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead><tr><th>Client</th><th>Analysis</th><th>Elements</th><th>Other Info</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    <th:block th:each="clientEntry : ${dateEntry.value}">
+                        <tr th:each="log : ${clientEntry.value}">
+                            <td><textarea class="form-control bg-light" rows="3" th:id="'customer_name_' + ${log.id}" readonly th:text="${log.customerName}"></textarea></td>
+                            <td><textarea class="form-control bg-light" rows="3" th:id="'analysis_name_' + ${log.id}" readonly th:text="${log.analysisName}"></textarea></td>
+                            <td><textarea class="form-control bg-light" rows="3" th:id="'elements_' + ${log.id}" readonly th:text="${log.elements}"></textarea></td>
+                            <td><textarea class="form-control bg-light" rows="3" th:id="'other_info_' + ${log.id}" readonly th:text="${log.otherInfo}"></textarea></td>
+                            <td>
+                                <button type="button" class="btn btn-primary btn-sm w-100 mb-2" th:id="'edit_log_btn_' + ${log.id}" th:attr="onclick='editLog(' + ${log.id} + ')'">Edit</button>
+                                <button type="button" class="btn btn-success btn-sm w-100 mb-2 d-none" th:id="'save_log_btn_' + ${log.id}" th:attr="onclick='saveLog(' + ${log.id} + ')'">Save</button>
+                                <form method="POST" th:action="@{'/delete_log/' + ${log.id}}">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button class="btn btn-danger btn-sm w-100">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </th:block>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <nav th:if="${logsPagination != null and logsPagination.totalPages > 1}">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${!logsPagination.hasPrevious()} ? 'disabled'">
+                <a class="page-link" th:href="@{/logs(folder_id=${selectedFolder.id},page=${page-1},per_page=${perPage})}">Previous</a>
+            </li>
+            <li class="page-item disabled"><span class="page-link" th:text="'Page ' + ${page} + ' of ' + ${logsPagination.totalPages}"></span></li>
+            <li class="page-item" th:classappend="${!logsPagination.hasNext()} ? 'disabled'">
+                <a class="page-link" th:href="@{/logs(folder_id=${selectedFolder.id},page=${page+1},per_page=${perPage})}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</th:block>
+</div>
+</div>
+<div th:replace="~{base :: scripts}"></div>
+<script>
+function setLogReadonly(logId, readonly) {
+    ["customer_name_", "analysis_name_", "elements_", "other_info_"].forEach((prefix) => {
+        const el = document.getElementById(prefix + logId);
+        if (!el) return;
+        if (readonly) { el.setAttribute("readonly", "readonly"); el.classList.add("bg-light"); }
+        else { el.removeAttribute("readonly"); el.classList.remove("bg-light"); }
+    });
+}
+function editLog(logId) {
+    setLogReadonly(logId, false);
+    document.getElementById("edit_log_btn_" + logId)?.classList.add("d-none");
+    document.getElementById("save_log_btn_" + logId)?.classList.remove("d-none");
+}
+function saveLog(logId) {
+    const params = csrfBody(new URLSearchParams());
+    params.set("customer_name", document.getElementById("customer_name_" + logId).value);
+    params.set("analysis_name", document.getElementById("analysis_name_" + logId).value);
+    params.set("elements", document.getElementById("elements_" + logId).value);
+    params.set("other_info", document.getElementById("other_info_" + logId).value);
+    fetch("/edit_log/" + logId, { method: "POST", headers: csrfHeaders({ "Content-Type": "application/x-www-form-urlencoded" }), body: params.toString() })
+        .then((response) => { if (!response.ok) return; setLogReadonly(logId, true); document.getElementById("save_log_btn_" + logId)?.classList.add("d-none"); document.getElementById("edit_log_btn_" + logId)?.classList.remove("d-none"); });
+}
+document.getElementById("nameFilter")?.addEventListener("keyup", function(){
+    let value = this.value.toLowerCase();
+    document.querySelectorAll("tbody tr").forEach(function(row){
+        row.style.display = row.cells[0].innerText.toLowerCase().includes(value) ? "" : "none";
+    });
+});
+document.getElementById("dateFilter")?.addEventListener("change", function(){
+    let selectedDate = this.value;
+    document.querySelectorAll(".date-card").forEach(function(card){
+        card.style.display = card.innerText.includes(selectedDate) ? "" : "none";
+    });
+});
+function clearFilters(){
+    const name = document.getElementById("nameFilter");
+    const date = document.getElementById("dateFilter");
+    if (name) name.value = "";
+    if (date) date.value = "";
+    document.querySelectorAll("tbody tr").forEach(row => row.style.display = "");
+    document.querySelectorAll(".date-card").forEach(card => card.style.display = "");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{base :: head('Dispatch')}"></head>
+<body>
+<div th:replace="~{base :: chrome}"></div>
+<div id="content">
+<div class="container-fluid mt-4">
+    <h2 class="mb-4">📂 Dispatch Folders</h2>
+    <div class="card shadow-sm mb-4"><div class="card-body">
+        <form method="POST" th:action="@{/create_dispatch_folder}" class="d-flex">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="text" name="folder_name" class="form-control mr-2" placeholder="Folder Name" required>
+            <button class="btn btn-success">Create Folder</button>
+        </form>
+    </div></div>
+
+    <th:block th:if="${selectedFolder == null and statusFilter != null}">
+        <div class="mb-3">
+            <a th:href="@{/dispatch}" class="btn btn-secondary btn-sm">All</a>
+            <a th:href="@{/dispatch(status='Pending')}" class="btn btn-warning btn-sm">Pending</a>
+            <a th:href="@{/dispatch(status='Dispatched')}" class="btn btn-info btn-sm">Dispatched</a>
+            <a th:href="@{/dispatch(status='In Progress')}" class="btn btn-primary btn-sm">In Progress</a>
+            <a th:href="@{/dispatch(status='Completed')}" class="btn btn-success btn-sm">Completed</a>
+            <a th:href="@{/dispatch(status='Delivered')}" class="btn btn-dark btn-sm">Delivered</a>
+        </div>
+        <div class="alert alert-info">Showing: <strong th:text="${statusFilter}"></strong> dispatches (all folders)</div>
+        <div class="card shadow-sm mb-4" th:each="dayEntry : ${groupedDispatches}">
+            <div class="card-header"><h5 class="mb-0" th:text="'📆 ' + ${dayEntry.key}"></h5></div>
+            <div class="card-body table-responsive">
+                <table class="table table-bordered">
+                    <thead><tr><th>Folder</th><th>Client</th><th>Analysis</th><th>Assigned To</th><th>Samples</th><th>Status</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${dayEntry.value}">
+                        <td th:text="${d.folder != null ? d.folder.name : ''}"></td>
+                        <td th:text="${d.clientName}"></td>
+                        <td th:text="${d.analysisName}"></td>
+                        <td th:text="${d.assignedTo}"></td>
+                        <td th:text="${d.sampleCount}"></td>
+                        <td th:text="${d.status}"></td>
+                        <td th:text="${d.remarks}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+
+    <th:block th:if="${!(statusFilter != null and selectedFolder == null)}">
+        <div class="card shadow-sm mb-4" th:each="folder : ${folders}">
+            <div class="card-body bg-success text-white rounded d-flex justify-content-between">
+                <h3 class="mb-0">📁 <a th:href="@{/dispatch(folder_id=${folder.id})}" class="text-white" th:text="${folder.name}"></a></h3>
+                <form method="POST" th:action="@{'/delete_dispatch_folder/' + ${folder.id}}" onsubmit="return confirm('Delete this folder and all dispatches inside it?');">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button type="submit" class="btn btn-outline-light btn-sm">Delete Folder</button>
+                </form>
+            </div>
+            <div class="card-body" th:if="${selectedFolder != null and selectedFolder.id == folder.id}">
+                <a th:href="@{/dispatch}" class="btn btn-outline-danger btn-sm mb-3">← Close Folder</a>
+                <div class="mb-3">
+                    <a th:href="@{/dispatch(folder_id=${folder.id})}" class="btn btn-secondary btn-sm">All</a>
+                    <a th:href="@{/dispatch(folder_id=${folder.id},status='Pending')}" class="btn btn-warning btn-sm">Pending</a>
+                    <a th:href="@{/dispatch(folder_id=${folder.id},status='Dispatched')}" class="btn btn-info btn-sm">Dispatched</a>
+                    <a th:href="@{/dispatch(folder_id=${folder.id},status='In Progress')}" class="btn btn-primary btn-sm">In Progress</a>
+                    <a th:href="@{/dispatch(folder_id=${folder.id},status='Completed')}" class="btn btn-success btn-sm">Completed</a>
+                    <a th:href="@{/dispatch(folder_id=${folder.id},status='Delivered')}" class="btn btn-dark btn-sm">Delivered</a>
+                </div>
+                <form method="POST" th:action="@{/upload_dispatches}" enctype="multipart/form-data" class="mb-3">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="folder_id" th:value="${folder.id}">
+                    <label class="font-weight-bold">Import Dispatch Excel/CSV</label>
+                    <div class="d-flex"><input type="file" name="file" class="form-control mr-2" accept=".xlsx,.xls,.csv" required><button class="btn btn-outline-success">Import</button></div>
+                    <small class="form-text text-muted">Columns: Client, Analysis, Assigned To, Samples, Status, Remarks, Date</small>
+                </form>
+                <form method="POST" th:action="@{/add_dispatch}" class="d-flex flex-wrap mb-4" style="gap:8px;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="folder_id" th:value="${folder.id}">
+                    <input class="form-control mb-2" style="min-width:160px;max-width:220px;" name="client_name" placeholder="Client Name" required>
+                    <input class="form-control mb-2" style="min-width:160px;max-width:220px;" name="analysis_name" placeholder="Analysis Name">
+                    <input class="form-control mb-2" style="min-width:140px;max-width:180px;" name="assigned_to" placeholder="Assigned To">
+                    <input class="form-control mb-2" style="min-width:100px;max-width:120px;" name="sample_count" type="number" placeholder="Samples">
+                    <select class="form-control mb-2" style="min-width:140px;max-width:160px;" name="status">
+                        <option>Pending</option><option>Dispatched</option><option>In Progress</option><option>Completed</option><option>Delivered</option>
+                    </select>
+                    <input class="form-control mr-2 mb-2" name="remarks" placeholder="Remarks">
+                    <button class="btn btn-success mb-2">Add Dispatch</button>
+                </form>
+                <div class="card shadow-sm mb-4" th:each="dayEntry : ${groupedDispatches}">
+                    <div class="card-header d-flex justify-content-between">
+                        <h5 class="mb-0" th:text="'📆 ' + ${dayEntry.key} + ' (' + ${dayEntry.value.size()} + ')'"></h5>
+                        <form th:if="${dayEntry.key != 'Unknown'}" method="POST" th:action="@{/delete_dispatch_day}" onsubmit="return confirm('Delete all dispatches for this day?');">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="folder_id" th:value="${folder.id}">
+                            <input type="hidden" name="day" th:value="${dayEntry.key}">
+                            <input type="hidden" name="status_filter" th:value="${statusFilter}">
+                            <button class="btn btn-outline-danger btn-sm">Delete Day</button>
+                        </form>
+                    </div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-bordered">
+                            <thead><tr><th>Client</th><th>Analysis</th><th>Assigned To</th><th>Samples</th><th>Status</th><th>Report</th><th>Remarks</th><th>Actions</th></tr></thead>
+                            <tbody>
+                            <tr th:each="d : ${dayEntry.value}">
+                                <td style="min-width:160px;"><textarea class="form-control bg-light" rows="2" th:id="'client_' + ${d.id}" readonly th:text="${d.clientName}"></textarea></td>
+                                <td style="min-width:180px;"><textarea class="form-control bg-light" rows="2" th:id="'analysis_' + ${d.id}" readonly th:text="${d.analysisName}"></textarea></td>
+                                <td style="min-width:160px;"><input class="form-control bg-light" th:id="'assigned_' + ${d.id}" th:value="${d.assignedTo}" disabled></td>
+                                <td style="min-width:90px;"><input class="form-control bg-light" th:id="'samples_' + ${d.id}" th:value="${d.sampleCount}" disabled></td>
+                                <td style="min-width:140px;">
+                                    <select class="form-control bg-light" th:id="'status_' + ${d.id}" disabled>
+                                        <option th:selected="${d.status=='Pending'}">Pending</option>
+                                        <option th:selected="${d.status=='Dispatched'}">Dispatched</option>
+                                        <option th:selected="${d.status=='In Progress'}">In Progress</option>
+                                        <option th:selected="${d.status=='Completed'}">Completed</option>
+                                        <option th:selected="${d.status=='Delivered'}">Delivered</option>
+                                    </select>
+                                </td>
+                                <td style="min-width:220px;">
+                                    <a th:if="${d.reportFile != null}" th:href="@{'/dispatch_reports/' + ${d.reportFile}}" target="_blank" class="btn btn-success btn-sm w-100 mb-2">View</a>
+                                    <button th:if="${d.reportFile == null}" type="button" class="btn btn-success btn-sm w-100 mb-2" disabled>View</button>
+                                    <form method="POST" enctype="multipart/form-data" th:action="@{'/upload_dispatch_report/' + ${d.id}}">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <input type="file" name="report_file" class="form-control mb-2" th:required="${d.reportFile == null}">
+                                        <button class="btn btn-primary btn-sm w-100" th:text="${d.reportFile != null ? 'Replace' : 'Upload'}"></button>
+                                    </form>
+                                    <a th:href="@{'/delete_dispatch_report/' + ${d.id}}" class="btn btn-danger btn-sm w-100 mt-2" th:classappend="${d.reportFile == null} ? 'disabled'">Delete Report</a>
+                                    <form method="POST" th:action="@{'/send_dispatch_report/' + ${d.id}}" class="mt-2">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <input type="email" name="email" class="form-control mb-2" placeholder="Client Email" th:disabled="${d.reportFile == null}">
+                                        <button class="btn btn-warning btn-sm w-100" th:disabled="${d.reportFile == null}">Send</button>
+                                    </form>
+                                </td>
+                                <td><textarea class="form-control bg-light" rows="2" th:id="'remarks_' + ${d.id}" readonly th:text="${d.remarks}"></textarea></td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm w-100 mb-2" th:id="'edit_dispatch_btn_' + ${d.id}" th:attr="onclick='editDispatchRow(' + ${d.id} + ')'">Edit</button>
+                                    <button class="btn btn-success btn-sm w-100 mb-2 d-none" th:id="'save_dispatch_btn_' + ${d.id}" th:attr="onclick='updateDispatch(' + ${d.id} + ')'">Save</button>
+                                    <form method="POST" th:action="@{'/delete_dispatch/' + ${d.id}}">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <button class="btn btn-danger btn-sm w-100" onclick="return confirm('Delete this dispatch?')">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</div>
+</div>
+<div th:replace="~{base :: scripts}"></div>
+<script>
+function setDispatchReadonly(dispatchId, readonly){
+    ["client_", "analysis_", "remarks_"].forEach((prefix) => {
+        const el = document.getElementById(prefix + dispatchId);
+        if (!el) return;
+        if (readonly) { el.setAttribute("readonly", "readonly"); el.classList.add("bg-light"); }
+        else { el.removeAttribute("readonly"); el.classList.remove("bg-light"); }
+    });
+    ["assigned_", "samples_", "status_"].forEach((prefix) => {
+        const el = document.getElementById(prefix + dispatchId);
+        if (!el) return;
+        el.disabled = readonly;
+        if (readonly) el.classList.add("bg-light"); else el.classList.remove("bg-light");
+    });
+}
+function editDispatchRow(dispatchId){
+    setDispatchReadonly(dispatchId, false);
+    document.getElementById("edit_dispatch_btn_" + dispatchId)?.classList.add("d-none");
+    document.getElementById("save_dispatch_btn_" + dispatchId)?.classList.remove("d-none");
+}
+function updateDispatch(id){
+    const params = csrfBody(new URLSearchParams());
+    params.set('client_name', document.getElementById('client_' + id).value);
+    params.set('analysis_name', document.getElementById('analysis_' + id).value);
+    params.set('assigned_to', document.getElementById('assigned_' + id).value);
+    params.set('sample_count', document.getElementById('samples_' + id).value);
+    params.set('status', document.getElementById('status_' + id).value);
+    params.set('remarks', document.getElementById('remarks_' + id).value);
+    fetch('/edit_dispatch/' + id, { method: 'POST', headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }), body: params.toString() })
+        .then(response => { if(response.ok){ setDispatchReadonly(id, true); document.getElementById("save_dispatch_btn_" + id)?.classList.add("d-none"); document.getElementById("edit_dispatch_btn_" + id)?.classList.remove("d-none"); } });
+}
+</script>
+</body>
+</html>
